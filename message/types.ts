@@ -96,6 +96,7 @@ export type EventMap = MapTo<
     ONLINE: {
       history: Message[] // 历史消息
       chatWith?: string // 聊天对象
+      online?: boolean // 聊天对象当前是否在线(连接时同步一次,补 ON_OFF 跳变的遗漏)
     }
     PEER: string // peerId
     MESSAGE: Message // 消息

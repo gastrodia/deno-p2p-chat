@@ -70,6 +70,11 @@ const ChatRoom: FunctionComponent<ChatRoomProps> = ({ target, me }) => {
 
   const handleOnline = (data: EventMap["ONLINE"]) => {
     for (const m of data.data.history) addMessage(m)
+    // 连接时同步一次对端在线状态(无系统消息,补 ON_OFF 跳变在重连间隙的遗漏)
+    if (typeof data.data.online === "boolean") {
+      const online = data.data.online
+      setChatWith((prev) => ({ ...prev, online }))
+    }
   }
 
   const handleOnMessage = (data: EventMap["MESSAGE"]) => addMessage(data.data)
