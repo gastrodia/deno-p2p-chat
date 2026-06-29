@@ -5,6 +5,7 @@ export type ChatUser = SafeUser & {
 }
 
 interface MessageBase {
+  id?: string // 客户端生成,用于跨 P2P/WS 两条通道去重
   createdAt?: number
   from: string
   to: string
@@ -43,6 +44,28 @@ export interface ContactUser extends Contact {
   avatar: string
   username: string
   online?: boolean
+}
+
+// WebRTC 信令:经 Deno KV 邮箱中转,仅在建连握手期使用
+export type SignalKind = "offer" | "answer" | "ice"
+
+// 结构化 ICE candidate(等价 DOM 的 RTCIceCandidateInit),
+// 避免在被服务端共享的本文件里引入 DOM lib
+export interface IceCandidateInit {
+  candidate?: string
+  sdpMid?: string | null
+  sdpMLineIndex?: number | null
+  usernameFragment?: string | null
+}
+
+export interface SignalMessage {
+  id: string // 去重用
+  from: string // 发起方 userId(服务端盖章)
+  to: string // 目标 userId
+  kind: SignalKind
+  sdp?: string // offer / answer
+  candidate?: IceCandidateInit // ice
+  createdAt: number
 }
 
 export type EventMapKey =

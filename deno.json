@@ -7,7 +7,7 @@
     "start": "deno run -A --unstable-kv --watch=static/,routes/ dev.ts",
     "debugger": "deno run -A --unstable-kv --inspect --watch=static/,routes/ dev.ts",
     "emoji": "deno run -A utils/fetchEmojis.ts",
-    "build": "deno task emoji && deno run -A dev.ts build",
+    "build": "deno run -A dev.ts build",
     "preview": "deno run -A --unstable-kv main.ts",
     "update": "deno run -A -r https://fresh.deno.dev/update ."
   },
@@ -37,7 +37,7 @@
     "tailwindcss/plugin": "npm:/tailwindcss@3.4.1/plugin.js",
     "$std/": "https://deno.land/std@0.216.0/",
     "zod": "https://esm.sh/zod@^3.24.2",
-    "dayjs": "https://esm.sh/dayjs"
+    "dayjs": "npm:dayjs@^1.11.21"
   },
   "compilerOptions": {
     "jsx": "react-jsx",

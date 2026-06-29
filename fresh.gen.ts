@@ -7,6 +7,8 @@ import * as $_app from "./routes/_app.tsx"
 import * as $_middleware from "./routes/_middleware.ts"
 import * as $api_avatar from "./routes/api/avatar.ts"
 import * as $api_session from "./routes/api/session.ts"
+import * as $api_signal from "./routes/api/signal.ts"
+import * as $api_signal_watch from "./routes/api/signal/watch.ts"
 import * as $api_upload from "./routes/api/upload.ts"
 import * as $api_users from "./routes/api/users.ts"
 import * as $api_ws from "./routes/api/ws.ts"
@@ -32,6 +34,8 @@ const manifest = {
     "./routes/_middleware.ts": $_middleware,
     "./routes/api/avatar.ts": $api_avatar,
     "./routes/api/session.ts": $api_session,
+    "./routes/api/signal.ts": $api_signal,
+    "./routes/api/signal/watch.ts": $api_signal_watch,
     "./routes/api/upload.ts": $api_upload,
     "./routes/api/users.ts": $api_users,
     "./routes/api/ws.ts": $api_ws,
