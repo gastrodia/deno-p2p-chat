@@ -17,6 +17,12 @@ interface WsProviderContext extends WsProviderProps {
 
 const Context = createContext<WsProviderContext | null>(null)
 
+// WebSocket 需要带 scheme 的绝对地址，Safari 等浏览器不接受相对路径
+const buildWsUrl = (to?: string) => {
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:"
+  return `${protocol}//${location.host}/api/ws?target=${to || ""}`
+}
+
 export const useWsContext = () => {
   const value = useContext(Context)
   if (!value) {
@@ -37,7 +43,7 @@ const WsProvider: FunctionComponent<WsProviderProps> = (
     if (!IS_BROWSER) return
 
     // 1. WebSocket:在线状态 / 会话列表 / 离线消息兜底(自带自动重连)
-    const ws = createWs(`/api/ws?&target=${to || ""}`, (w) => {
+    const ws = createWs(buildWsUrl(to), (w) => {
       w.send({
         type: "PING",
         data: { target: from, timestamp: Date.now() },
