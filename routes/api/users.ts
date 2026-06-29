@@ -1,5 +1,5 @@
-import { Handlers } from "$fresh/server.ts"
 import { UserDB } from "@/db/user.ts"
+import { Handlers } from "fresh/compat"
 
 // 获取所有的User
 export const handler: Handlers = {

@@ -1,4 +1,4 @@
-import { FunctionComponent } from "preact/src/index.d.ts"
+import { FunctionComponent } from "preact"
 import { useRef } from "preact/hooks"
 import EmojiPicker from "./EmojiPicker.tsx"
 import ImgPicker from "./ImgPicker.tsx"
@@ -47,10 +47,9 @@ const ChatForm: FunctionComponent<ChatFormProps> = ({
     input.readOnly = false
   }
 
-
   return (
     <form className="flex gap-2 relative" onSubmit={handleSend}>
-      <ImgPicker onSend={handleSendImg}/>
+      <ImgPicker onSend={handleSendImg} />
       <EmojiPicker
         onSelect={handleEmojiSelect}
         onOpen={handleEmojiOpen}

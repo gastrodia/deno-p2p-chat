@@ -1,4 +1,4 @@
-import { PageProps } from "$fresh/server.ts"
+import { PageProps } from "fresh"
 import { AppState } from "@/routes/_middleware.ts"
 import Aside from "@/components/Aside.tsx"
 import Profile from "@/components/Profile.tsx"

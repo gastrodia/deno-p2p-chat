@@ -1,6 +1,11 @@
 import { EventMap } from "./types.ts"
 class WsEmitter<T extends Record<string, { type: string }>> {
   private listeners: { [K in keyof T]?: Array<(data: T[K]) => void> } = {}
+  // 快照类事件:缓存最新值,对晚于消息到达才注册的监听器补发(BehaviorSubject 语义)。
+  // 服务端在 socket 打开时即推送 SESSIONS,而 Session/ChatRoom 的监听器要等
+  // setValue 重渲染后才挂上,否则首条快照会被静默丢弃(列表看不到对方)。
+  private stickyKeys = new Set<string>(["SESSIONS", "ON_OFF", "ONLINE"])
+  private lastSticky: { [K in keyof T]?: T[K] } = {}
   private ws!: WebSocket
   private url: string
   private pingTimer?: ReturnType<typeof setTimeout>
@@ -80,6 +85,10 @@ class WsEmitter<T extends Record<string, { type: string }>> {
       const data = JSON.parse(event.data) as T[keyof T]
       const type = data.type as keyof T
       this.ping()
+      // 快照事件缓存最新值,供晚注册的监听器补发(无论当前是否有监听器)
+      if (this.stickyKeys.has(type as string)) {
+        this.lastSticky[type] = data as T[typeof type]
+      }
       if (this.listeners[type]) {
         this.emit(type, data as T[typeof type])
       }
@@ -107,6 +116,11 @@ class WsEmitter<T extends Record<string, { type: string }>> {
       this.listeners[key] = []
     }
     this.listeners[key]!.push(callback)
+    // 该快照事件若已有缓存(消息早于监听器到达),立即补发最新值
+    const sticky = this.lastSticky[key]
+    if (sticky !== undefined) {
+      callback(sticky)
+    }
   }
 
   off<K extends keyof T>(key: K, callback: (data: T[K]) => void) {

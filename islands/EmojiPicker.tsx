@@ -1,5 +1,5 @@
 import { FunctionComponent } from "preact"
-import { useEffect, useRef, useState } from "preact/hooks"
+import { useEffect, useState } from "preact/hooks"
 import Popover from "./Popover.tsx"
 
 interface EmojiPickerProps {

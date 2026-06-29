@@ -1,11 +1,11 @@
-import { Handlers } from "$fresh/server.ts"
 import { AppState } from "../../_middleware.ts"
 import { SignalDB } from "@/db/signal.ts"
+import { Handlers } from "fresh/compat"
 
 // SSE:服务端 watch 本人信令邮箱(跨 isolate),有新信令即推给客户端。
 // EventSource 自带断线重连,信令通道天然抗抖动。
 export const handler: Handlers<unknown, AppState> = {
-  async GET(_req, ctx) {
+  async GET(ctx) {
     const me = ctx.state.user.id
     const signalService = await SignalDB.create()
     const enc = new TextEncoder()

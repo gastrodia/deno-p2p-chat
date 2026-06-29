@@ -1,8 +1,15 @@
-#!/usr/bin/env -S deno run -A --watch=static/,routes/
+#!/usr/bin/env -S deno run -A --unstable-kv --watch=static/,routes/
 
-import dev from "$fresh/dev.ts"
-import config from "./fresh.config.ts"
+import "@std/dotenv/load"
 
-import "$std/dotenv/load.ts"
+import { Builder } from "fresh/dev"
+import { tailwind } from "@fresh/plugin-tailwind"
 
-await dev(import.meta.url, "./main.ts", config)
+const builder = new Builder()
+tailwind(builder, {})
+
+if (Deno.args.includes("build")) {
+  await builder.build()
+} else {
+  await builder.listen(() => import("./main.ts"))
+}

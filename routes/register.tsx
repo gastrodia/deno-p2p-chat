@@ -1,11 +1,12 @@
-import { Handlers, PageProps } from "$fresh/server.ts"
+import { page, PageProps } from "fresh"
 import { User, UserDB } from "../db/user.ts"
 import { z } from "zod"
 import { ExclamationIcon } from "../components/Icons.tsx"
 import promiseToResult from "../utils/promiseToResult.ts"
+import { Handlers } from "fresh/compat"
 
 const RegisterSchema = z.object({
-  email: z.string().email("Invalid email format"),
+  email: z.email("Invalid email format"),
   username: z.string().min(2, "Username Minimum 2 characters").max(
     8,
     "Username Maximum 8 characters",
@@ -92,7 +93,8 @@ export default function Register(props: PageProps<RegisterForm>) {
 }
 
 export const handler: Handlers<RegisterForm> = {
-  async POST(req, ctx) {
+  async POST(ctx) {
+    const req = ctx.req
     const formData = await req.formData()
     const vo: RegisterForm = Object.fromEntries(formData.entries())
 
@@ -100,7 +102,7 @@ export const handler: Handlers<RegisterForm> = {
     const valid = RegisterSchema.safeParse(vo)
 
     if (!valid.success) {
-      return ctx.render({
+      return page({
         email: vo.email, // 回填已输入邮箱
         username: vo.username,
         error: valid.error.issues.reduce(
@@ -122,7 +124,7 @@ export const handler: Handlers<RegisterForm> = {
     )
 
     if (registerError) {
-      return ctx.render({
+      return page({
         email: vo.email,
         username: vo.username,
         error: registerError.message,
@@ -132,7 +134,7 @@ export const handler: Handlers<RegisterForm> = {
     const cookie = await userService.login(user.email, user.password)
 
     if (!cookie) {
-      return ctx.render({
+      return page({
         email,
         error: "Invalid email or password",
       })
@@ -140,11 +142,15 @@ export const handler: Handlers<RegisterForm> = {
 
     const url = new URL(req.url)
     const redirectTo = url.searchParams.get("redirect") || "/"
+    // Secure は HTTPS のときだけ付与（http://LAN-IP では Cookie が破棄されるため）
+    const isHttps = url.protocol === "https:" ||
+      req.headers.get("x-forwarded-proto") === "https"
+    const secure = isHttps ? " Secure;" : ""
     return new Response("", {
       status: 302,
       headers: {
         Location: redirectTo,
-        "Set-Cookie": `auth=${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+        "Set-Cookie": `auth=${cookie}; Path=/; HttpOnly;${secure} SameSite=Lax`,
       },
     })
   },

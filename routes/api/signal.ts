@@ -1,13 +1,14 @@
-import { Handlers } from "$fresh/server.ts"
 import { AppState } from "../_middleware.ts"
 import { SignalDB } from "@/db/signal.ts"
 import { SignalKind, SignalMessage } from "@/message/types.ts"
+import { Handlers } from "fresh/compat"
 
-const VALID_KINDS: SignalKind[] = ["offer", "answer", "ice"]
+const VALID_KINDS: SignalKind[] = ["offer", "answer", "ice", "bye"]
 
 // 客户端投递信令(offer / answer / ice)。无状态 POST,可命中任意 isolate。
 export const handler: Handlers<unknown, AppState> = {
-  async POST(req, ctx) {
+  async POST(ctx) {
+    const req = ctx.req
     const body = await req.json().catch(() => null) as
       | Partial<SignalMessage>
       | null

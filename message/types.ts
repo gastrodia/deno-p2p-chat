@@ -47,7 +47,8 @@ export interface ContactUser extends Contact {
 }
 
 // WebRTC 信令:经 Deno KV 邮箱中转,仅在建连握手期使用
-export type SignalKind = "offer" | "answer" | "ice"
+// bye:对端(重)上线的通知,收到后丢弃旧连接重新协商(解决刷新后退化)
+export type SignalKind = "offer" | "answer" | "ice" | "bye"
 
 // 结构化 ICE candidate(等价 DOM 的 RTCIceCandidateInit),
 // 避免在被服务端共享的本文件里引入 DOM lib

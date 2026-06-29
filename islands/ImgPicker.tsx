@@ -1,5 +1,5 @@
 import { FunctionComponent } from "preact"
-import { useEffect, useRef, useState } from "preact/hooks"
+import { useEffect, useState } from "preact/hooks"
 import Popover from "./Popover.tsx"
 import { CloseIcon } from "@/components/Icons.tsx"
 
@@ -16,7 +16,7 @@ const ImgSelector: FunctionComponent<
   {
     onSend,
     close,
-    visible
+    visible,
   },
 ) => {
   const [src, setSrc] = useState("")
@@ -76,7 +76,7 @@ const ImgSelector: FunctionComponent<
   }
 
   const handleSelectImgFile = async () => {
-    const [fileHandle] = await window.showOpenFilePicker({
+    const [fileHandle] = await globalThis.showOpenFilePicker({
       types: [
         {
           description: "Images",
@@ -142,7 +142,7 @@ const ImgSelector: FunctionComponent<
               <div>
                 <em>or</em> Paste the picture
               </div>
-              <em>or</em> 
+              <em>or</em>
               <a className="link" onClick={handleSelectImgFile}>
                 Select a local image
               </a>
@@ -169,7 +169,9 @@ const ImgPicker: FunctionComponent<ImgPickerProps> = ({
 }) => {
   return (
     <Popover
-      content={(visible, close) => <ImgSelector visible={visible} onSend={onSend} close={close} />}
+      content={(visible, close) => (
+        <ImgSelector visible={visible} onSend={onSend} close={close} />
+      )}
     >
       🖼
     </Popover>

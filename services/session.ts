@@ -11,7 +11,6 @@ import {
 } from "../message/types.ts"
 import { ContactDB } from "@/db/contact.ts"
 import { ChatDB } from "@/db/chats.ts"
-import uploadFile from "@/utils/uploadFile.ts"
 
 export class SocketService {
   public connections = new Map<string, {
@@ -28,7 +27,7 @@ export class SocketService {
   displayConnections() {
     return Array.from(this.connections.entries()).map(([key, value]) => ({
       key: key,
-      ...value
+      ...value,
     }))
   }
 
@@ -65,7 +64,7 @@ export class SocketService {
         history: [],
       })
     }
-    
+
     this.broadcastSessions()
   }
 

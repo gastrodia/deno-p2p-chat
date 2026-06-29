@@ -1,6 +1,6 @@
 import { createContext, FunctionComponent } from "preact"
 import { useContext, useEffect, useState } from "preact/hooks"
-import { IS_BROWSER } from "$fresh/runtime.ts"
+import { IS_BROWSER } from "fresh/runtime"
 import { createWs, WsMessage } from "@/message/index.ts"
 import { PeerManager } from "@/rtc/PeerManager.ts"
 import { SignalMessage } from "@/message/types.ts"

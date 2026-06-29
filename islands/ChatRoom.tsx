@@ -7,6 +7,7 @@ import ChatItem from "@/components/ChatItem.tsx"
 import { Message } from "@/message/types.ts"
 import { SafeUser } from "@/db/user.ts"
 import ChatForm from "./ChatForm.tsx"
+import uuid from "@/utils/uuid.ts"
 
 export interface ChatRoomProps {
   target: ChatUser
@@ -53,7 +54,7 @@ const ChatRoom: FunctionComponent<ChatRoomProps> = ({ target, me }) => {
   // 发送:P2P 优先(直发+本地回显),并始终走 WS 用于持久化/离线/兜底投递;
   // 同一 id 经 WS 回显(SENDED)或对端经 WS 收到(MESSAGE)时会被去重。
   const sendMessage = (message: Message) => {
-    const withId: Message = { ...message, id: crypto.randomUUID() }
+    const withId: Message = { ...message, id: uuid() }
     addMessage({ ...withId, self: true }) // 立即本地回显
     peer?.send(withId) // P2P 直发(对端 onMessage 收到)
     ws?.send({ type: "MESSAGE", data: withId }) // 持久化 + 离线兜底
