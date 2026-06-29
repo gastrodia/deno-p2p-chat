@@ -22,12 +22,15 @@ export const handler: Handlers<WsRequest, AppState> = {
       sessionService.addConnection(fromUser, socket, chatWith)
     }
     socket.onclose = () => {
-      sessionService.removeConnection(fromUser.id)
+      // 带上 socket:多实例频繁重连下,忽略旧连接迟到的 close,避免误删新连接
+      sessionService.removeConnection(fromUser.id, socket)
     }
 
     socket.onmessage = async (event: MessageEvent) => {
       const payload = JSON.parse(event.data)
       const type = payload.type
+      // 任意入站消息都为本人续期在线态(presence TTL)
+      await sessionService.heartbeat(fromUser.id)
       await sessionService.eventHandle(type, payload)
     }
     return response
