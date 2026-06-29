@@ -35,26 +35,10 @@ const ChatForm: FunctionComponent<ChatFormProps> = ({
     input.selectionStart = input.selectionEnd = start + emoji.length
   }
 
-  const handleEmojiOpen = () => {
-    const input = inputRef.current
-    if (!input) return
-    input.readOnly = true
-  }
-
-  const handleEmojiClose = () => {
-    const input = inputRef.current
-    if (!input) return
-    input.readOnly = false
-  }
-
   return (
     <form className="flex gap-2 relative" onSubmit={handleSend}>
       <ImgPicker onSend={handleSendImg} />
-      <EmojiPicker
-        onSelect={handleEmojiSelect}
-        onOpen={handleEmojiOpen}
-        onClose={handleEmojiClose}
-      />
+      <EmojiPicker onSelect={handleEmojiSelect} />
       <input
         autocomplete="off"
         ref={inputRef}

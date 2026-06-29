@@ -1,5 +1,5 @@
 import { FunctionComponent } from "preact"
-import { useEffect, useState } from "preact/hooks"
+import { useEffect, useRef, useState } from "preact/hooks"
 import Popover from "./Popover.tsx"
 import { CloseIcon } from "@/components/Icons.tsx"
 
@@ -23,6 +23,7 @@ const ImgSelector: FunctionComponent<
   const [file, setFile] = useState<File>()
   const [loading, setLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleImageFile = (file: File) => {
     if (file && file.type.startsWith("image/")) {
@@ -37,7 +38,8 @@ const ImgSelector: FunctionComponent<
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      e.preventDefault()
+      // 仅在图片选择器打开、且剪贴板确含图片时才拦截粘贴;
+      // 否则放行(否则会吞掉聊天输入框的文字粘贴)
       if (!visible) return
       const items = e.clipboardData?.items
       if (!items) return
@@ -46,6 +48,7 @@ const ImgSelector: FunctionComponent<
         if (item.type.startsWith("image/")) {
           const file = item.getAsFile()
           if (file) {
+            e.preventDefault()
             handleImageFile(file)
             break
           }
@@ -75,19 +78,18 @@ const ImgSelector: FunctionComponent<
     handleClearImg()
   }
 
-  const handleSelectImgFile = async () => {
-    const [fileHandle] = await globalThis.showOpenFilePicker({
-      types: [
-        {
-          description: "Images",
-          accept: {
-            "image/*": [".png", ".gif", ".jpeg", ".jpg"],
-          },
-        },
-      ],
-    })
-    const file = await fileHandle.getFile()
-    handleImageFile(file)
+  // 用隐藏的 <input type="file"> 选图:全浏览器/非安全上下文均可用。
+  // showOpenFilePicker 仅 Chromium 安全上下文支持,经局域网 HTTP 访问会缺失。
+  const handleSelectImgFile = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileInputChange = (e: Event) => {
+    const target = e.target as HTMLInputElement
+    const file = target.files?.[0]
+    if (file) handleImageFile(file)
+    // 允许再次选择同一文件(否则 change 不触发)
+    target.value = ""
   }
   const handleClearImg = () => {
     setSrc("")
@@ -112,6 +114,13 @@ const ImgSelector: FunctionComponent<
   }
   return (
     <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
       <div
         className={`border border-dashed min-h-40 hover:border-neutral rounded-lg w-full ${
           isDragging ? "border-primary" : ""
