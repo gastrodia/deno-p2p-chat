@@ -1,5 +1,5 @@
 import randomAvatar from "@/utils/avatar.ts"
-import { Handlers } from "$fresh/server.ts"
+import { Handlers } from "fresh/compat"
 
 export const handler: Handlers = {
   async GET() {

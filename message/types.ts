@@ -5,6 +5,7 @@ export type ChatUser = SafeUser & {
 }
 
 interface MessageBase {
+  id?: string // 客户端生成,用于跨 P2P/WS 两条通道去重
   createdAt?: number
   from: string
   to: string
@@ -45,6 +46,29 @@ export interface ContactUser extends Contact {
   online?: boolean
 }
 
+// WebRTC 信令:经 Deno KV 邮箱中转,仅在建连握手期使用
+// bye:对端(重)上线的通知,收到后丢弃旧连接重新协商(解决刷新后退化)
+export type SignalKind = "offer" | "answer" | "ice" | "bye"
+
+// 结构化 ICE candidate(等价 DOM 的 RTCIceCandidateInit),
+// 避免在被服务端共享的本文件里引入 DOM lib
+export interface IceCandidateInit {
+  candidate?: string
+  sdpMid?: string | null
+  sdpMLineIndex?: number | null
+  usernameFragment?: string | null
+}
+
+export interface SignalMessage {
+  id: string // 去重用
+  from: string // 发起方 userId(服务端盖章)
+  to: string // 目标 userId
+  kind: SignalKind
+  sdp?: string // offer / answer
+  candidate?: IceCandidateInit // ice
+  createdAt: number
+}
+
 export type EventMapKey =
   | "SESSIONS"
   | "ON_OFF"
@@ -72,6 +96,7 @@ export type EventMap = MapTo<
     ONLINE: {
       history: Message[] // 历史消息
       chatWith?: string // 聊天对象
+      online?: boolean // 聊天对象当前是否在线(连接时同步一次,补 ON_OFF 跳变的遗漏)
     }
     PEER: string // peerId
     MESSAGE: Message // 消息

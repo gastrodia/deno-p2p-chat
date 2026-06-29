@@ -1,10 +1,11 @@
-import { Handlers, PageProps } from "$fresh/server.ts"
+import { page, PageProps } from "fresh"
 import { User, UserDB } from "../db/user.ts"
 import { z } from "zod"
 import { ExclamationIcon } from "../components/Icons.tsx"
+import { Handlers } from "fresh/compat"
 
 const LoginSchema = z.object({
-  email: z.string().email("Invalid email format"),
+  email: z.email("Invalid email format"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 })
 
@@ -80,7 +81,8 @@ export default function Login(props: PageProps<LoginForm>) {
 }
 
 export const handler: Handlers<LoginForm> = {
-  async POST(req, ctx) {
+  async POST(ctx) {
+    const req = ctx.req
     const formData = await req.formData()
     const vo: LoginForm = Object.fromEntries(formData.entries())
 
@@ -88,7 +90,7 @@ export const handler: Handlers<LoginForm> = {
     const valid = LoginSchema.safeParse(vo)
 
     if (!valid.success) {
-      return ctx.render({
+      return page({
         email: vo.email, // 回填已输入邮箱
         error: valid.error.issues.reduce(
           (c, p, i) => `${c}${i ? ";" : ""}${p.message}`,
@@ -104,7 +106,7 @@ export const handler: Handlers<LoginForm> = {
     const cookie = await userService.login(email, password)
 
     if (!cookie) {
-      return ctx.render({
+      return page({
         email,
         error: "Invalid email or password",
       })
@@ -112,11 +114,17 @@ export const handler: Handlers<LoginForm> = {
 
     const url = new URL(req.url)
     const redirectTo = url.searchParams.get("redirect") || "/"
+    // Secure 属性は HTTPS のときだけ付与する。
+    // http://LAN-IP で Secure を付けるとブラウザが Cookie を破棄し、
+    // ログイン後に再びログインページへ戻されてしまう。
+    const isHttps = url.protocol === "https:" ||
+      req.headers.get("x-forwarded-proto") === "https"
+    const secure = isHttps ? " Secure;" : ""
     return new Response("", {
       status: 302,
       headers: {
         Location: redirectTo,
-        "Set-Cookie": `auth=${cookie}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+        "Set-Cookie": `auth=${cookie}; Path=/; HttpOnly;${secure} SameSite=Lax`,
       },
     })
   },

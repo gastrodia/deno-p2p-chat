@@ -1,6 +1,6 @@
 // routes/_middleware.ts
-import { FreshContext } from "$fresh/server.ts"
-import { getCookies } from "$std/http/cookie.ts"
+import { FreshContext } from "fresh"
+import { getCookies } from "@std/http/cookie"
 // import { verifyAuthToken } from "@/lib/auth.ts";
 import { ALLOW_NEXT } from "../config/router.ts"
 import { User, UserDB } from "@/db/user.ts"
@@ -10,9 +10,9 @@ export interface AppState {
 }
 
 export async function handler(
-  req: Request,
   ctx: FreshContext<AppState>,
 ) {
+  const req = ctx.req
   const url = new URL(req.url)
   const pathname = url.pathname
 

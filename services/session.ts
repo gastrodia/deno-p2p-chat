@@ -11,7 +11,6 @@ import {
 } from "../message/types.ts"
 import { ContactDB } from "@/db/contact.ts"
 import { ChatDB } from "@/db/chats.ts"
-import uploadFile from "@/utils/uploadFile.ts"
 
 export class SocketService {
   public connections = new Map<string, {
@@ -28,7 +27,7 @@ export class SocketService {
   displayConnections() {
     return Array.from(this.connections.entries()).map(([key, value]) => ({
       key: key,
-      ...value
+      ...value,
     }))
   }
 
@@ -50,22 +49,25 @@ export class SocketService {
     this.connections.set(user.id, { socket, user, contacts, chatWith })
     // this.chatsMap.set(user.id, chatWith)
     this.sendToChatWith(user.id, true)
-    // 判断chatWith是否是好友
+    // 始终向(重)连入的本人回送 ONLINE:除历史消息外,带上对端「当前」在线状态。
+    // ON_OFF 只在对端上下线的瞬间推送,(重)连后的一方会错过这一跳变而卡在过时状态,
+    // 必须在连接建立时主动同步一次当前态(WS 会因 Deploy 空闲超时/实例回收频繁重连)。
     if (chatWith) {
       const isContact = contacts.some((v) => v.userId === chatWith)
-      if (isContact) {
-        const chatService = await ChatDB.create()
-        const history = await chatService.getMessages(user.id, chatWith)
-        this.sendToUser(user.id, "ONLINE", {
-          history,
-        })
-      }
+      const history = isContact
+        ? await (await ChatDB.create()).getMessages(user.id, chatWith)
+        : []
+      this.sendToUser(user.id, "ONLINE", {
+        history,
+        chatWith,
+        online: this.isOnline(chatWith),
+      })
     } else {
       this.sendToUser(user.id, "ONLINE", {
         history: [],
       })
     }
-    
+
     this.broadcastSessions()
   }
 

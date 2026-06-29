@@ -1,14 +1,14 @@
-/// <reference no-default-lib="true" />
-/// <reference lib="dom" />
-/// <reference lib="dom.iterable" />
-/// <reference lib="dom.asynciterable" />
-/// <reference lib="deno.ns" />
 /// <reference lib="deno.unstable" />
 
-import "$std/dotenv/load.ts"
+import "@std/dotenv/load"
 
-import { start } from "$fresh/server.ts"
-import manifest from "./fresh.gen.ts"
-import config from "./fresh.config.ts"
+import { App, staticFiles } from "fresh"
+import { type AppState } from "./routes/_middleware.ts"
 
-await start(manifest, config)
+export const app = new App<AppState>()
+
+app.use(staticFiles())
+
+// File-system based routes (routes/ + islands/), collected by the Builder
+// (see dev.ts) and served in production via _fresh/server.js.
+app.fsRoutes()

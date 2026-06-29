@@ -1,5 +1,5 @@
 import AvatarUpload from "@/islands/AvatarUpload.tsx"
-import { Handlers, PageProps } from "$fresh/server.ts"
+import { page, PageProps } from "fresh"
 import { AppState } from "../_middleware.ts"
 import { z } from "zod"
 import { UserDB } from "@/db/user.ts"
@@ -9,6 +9,7 @@ import { ExclamationIcon } from "@/components/Icons.tsx"
 import Header from "@/components/Header.tsx"
 import { useMemo } from "preact/hooks"
 import uploadFile from "@/utils/uploadFile.ts"
+import { Handlers } from "fresh/compat"
 
 interface UpdateUserForm {
   username?: string
@@ -106,20 +107,21 @@ const Home = (props: PageProps<UpdateUserForm, AppState>) => {
 export default Home
 
 export const handler: Handlers<UpdateUserForm, AppState> = {
-  GET(_, ctx) {
+  GET(ctx) {
     const { username, avatar } = ctx.state.user
-    return ctx.render({
+    return page({
       username,
       avatar,
     })
   },
-  async POST(req, ctx) {
+  async POST(ctx) {
+    const req = ctx.req
     const formData = await req.formData()
     const vo: UpdateUserForm = Object.fromEntries(formData.entries())
 
     const valid = await UpdateUserSchema.safeParseAsync(vo)
     if (!valid.success) {
-      return ctx.render({
+      return page({
         username: ctx.state.user.username,
         avatar: ctx.state.user.avatar,
         error: valid.error.issues.reduce(
@@ -138,7 +140,7 @@ export const handler: Handlers<UpdateUserForm, AppState> = {
       : [null, valid.data.avatar] as const
 
     if (!avatar) {
-      return ctx.render({
+      return page({
         ...vo,
         avatar: ctx.state.user.avatar,
         error: uploadError instanceof Error
@@ -156,7 +158,7 @@ export const handler: Handlers<UpdateUserForm, AppState> = {
       }),
     )
     if (!ok) {
-      return ctx.render({
+      return page({
         ...vo,
         error: error instanceof Error ? error.message : "Update error",
       })
@@ -164,7 +166,7 @@ export const handler: Handlers<UpdateUserForm, AppState> = {
     ctx.state.user.avatar = avatar
     ctx.state.user.username = username
 
-    return ctx.render({
+    return page({
       username,
       avatar,
     })

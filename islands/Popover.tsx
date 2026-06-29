@@ -1,4 +1,4 @@
-import { FunctionComponent, JSX} from "preact"
+import { FunctionComponent, JSX } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
 
 interface PopoverProps {
@@ -11,7 +11,7 @@ const Popover: FunctionComponent<PopoverProps> = ({
   onOpen,
   onClose,
   content,
-  children
+  children,
 }) => {
   const [visible, setVisible] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
