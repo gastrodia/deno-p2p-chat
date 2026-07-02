@@ -46,7 +46,16 @@ export class KeyDB {
   }
 
   async getPublicKey(userId: string): Promise<UserPublicKey | null> {
-    return (await this.kv.get<UserPublicKey>(["keys", userId])).value
+    const value = (await this.kv.get<UserKeyBundle | UserPublicKey>([
+      "keys",
+      userId,
+    ])).value
+    if (!value) return null
+    return {
+      userId: value.userId,
+      publicKey: value.publicKey,
+      updatedAt: value.updatedAt,
+    }
   }
 
   async setKeyBundle(userId: string, bundle: KeyBundleInput) {

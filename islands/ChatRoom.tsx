@@ -86,9 +86,12 @@ const ChatRoom: FunctionComponent<ChatRoomProps> = (
       })
     } catch (err) {
       console.error("offline send failed:", err)
+      const message = err instanceof Error
+        ? err.message
+        : "Peer is unavailable and offline delivery failed."
       addMessage({
         type: "system",
-        content: "Peer is unavailable and offline delivery failed.",
+        content: message,
         status: "error",
         from: "system",
         to: "system",

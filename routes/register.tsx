@@ -4,6 +4,7 @@ import { z } from "zod"
 import { ExclamationIcon } from "../components/Icons.tsx"
 import promiseToResult from "../utils/promiseToResult.ts"
 import { Handlers } from "fresh/compat"
+import LoginPasswordCapture from "@/islands/LoginPasswordCapture.tsx"
 
 const RegisterSchema = z.object({
   email: z.email("Invalid email format"),
@@ -33,7 +34,7 @@ export default function Register(props: PageProps<RegisterForm>) {
                 </div>
               )
               : null}
-            <form method="POST">
+            <form id="register-form" method="POST">
               <div>
                 <label className="fieldset-label">Username</label>
                 <input
@@ -79,6 +80,7 @@ export default function Register(props: PageProps<RegisterForm>) {
                 </a>
               </p>
             </form>
+            <LoginPasswordCapture formId="register-form" />
           </fieldset>
           <a href="https://fresh.deno.dev">
             <img

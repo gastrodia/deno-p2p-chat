@@ -3,6 +3,7 @@ import { User, UserDB } from "../db/user.ts"
 import { z } from "zod"
 import { ExclamationIcon } from "../components/Icons.tsx"
 import { Handlers } from "fresh/compat"
+import LoginPasswordCapture from "@/islands/LoginPasswordCapture.tsx"
 
 const LoginSchema = z.object({
   email: z.email("Invalid email format"),
@@ -28,7 +29,7 @@ export default function Login(props: PageProps<LoginForm>) {
                 </div>
               )
               : null}
-            <form method="POST">
+            <form id="login-form" method="POST">
               <div>
                 <label className="fieldset-label">Email</label>
                 <input
@@ -67,6 +68,7 @@ export default function Login(props: PageProps<LoginForm>) {
                 </a>
               </p>
             </form>
+            <LoginPasswordCapture formId="login-form" />
           </fieldset>
           <a href="https://fresh.deno.dev">
             <img

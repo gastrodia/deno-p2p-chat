@@ -3,6 +3,7 @@ import type { EncryptedOfflineMessage } from "@/db/offline.ts"
 import type { KeyBundleInput, UserKeyBundle } from "@/db/keys.ts"
 
 const KEY_STORAGE = "deno-p2p-chat:rsa-oaep-keypair:v1"
+const LOGIN_PASSWORD_STORAGE = "deno-p2p-chat:login-password:v1"
 const KDF_ITERATIONS = 250_000
 const RSA_PARAMS: RsaHashedKeyGenParams = {
   name: "RSA-OAEP",
@@ -123,11 +124,12 @@ const decryptPrivateKeyBackup = async (
   return JSON.parse(new TextDecoder().decode(plaintext)) as JsonWebKey
 }
 
-const promptRecoveryPassword = (mode: "create" | "restore") => {
-  const label = mode === "create"
-    ? "Set a recovery password for encrypted key backup"
-    : "Enter your recovery password to restore this device"
-  return globalThis.prompt?.(label) || ""
+const getLoginPassword = () => {
+  const password = sessionStorage.getItem(LOGIN_PASSWORD_STORAGE)
+  if (!password) {
+    throw new Error("需要重新登录一次，才能用登录密码恢复加密密钥。")
+  }
+  return password
 }
 
 const fetchKeyBundle = async (): Promise<UserKeyBundle | null> => {
@@ -143,10 +145,7 @@ export async function ensureLocalKeyPair(): Promise<StoredKeyPair> {
 
   const backup = await fetchKeyBundle()
   if (backup) {
-    const password = promptRecoveryPassword("restore")
-    if (!password) {
-      throw new Error("Recovery password is required to restore keys")
-    }
+    const password = getLoginPassword()
     const privateKey = await decryptPrivateKeyBackup(backup, password)
     const keys: StoredKeyPair = {
       publicKey: backup.publicKey,
@@ -160,10 +159,7 @@ export async function ensureLocalKeyPair(): Promise<StoredKeyPair> {
     "encrypt",
     "decrypt",
   ])
-  const password = promptRecoveryPassword("create")
-  if (!password) {
-    throw new Error("Recovery password is required to create keys")
-  }
+  const password = getLoginPassword()
   const publicKey = await crypto.subtle.exportKey("jwk", pair.publicKey)
   const privateKey = await crypto.subtle.exportKey("jwk", pair.privateKey)
   const backupFields = await encryptPrivateKeyBackup(privateKey, password)
@@ -175,6 +171,8 @@ export async function ensureLocalKeyPair(): Promise<StoredKeyPair> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(bundle),
+  }).then((res) => {
+    if (!res.ok) throw new Error("Unable to upload encrypted key backup")
   })
   const keys: StoredKeyPair = {
     publicKey,
@@ -199,7 +197,9 @@ export async function encryptOfflineMessage(
 > {
   const keyResponse = await fetch(`/api/keys?userId=${encodeURIComponent(to)}`)
   if (!keyResponse.ok) {
-    throw new Error("Recipient has no encryption key yet")
+    throw new Error(
+      "对方还没有初始化加密密钥，需要对方登录一次后才能接收离线消息。",
+    )
   }
   const { publicKey } = await keyResponse.json() as { publicKey: JsonWebKey }
   const rsaKey = await importPublicKey(publicKey)
