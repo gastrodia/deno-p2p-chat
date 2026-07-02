@@ -1,14 +1,12 @@
 import { createContext, FunctionComponent } from "preact"
 import { useContext, useEffect, useState } from "preact/hooks"
 import { IS_BROWSER } from "fresh/runtime"
-import { createWs, WsMessage } from "@/message/index.ts"
 import { PeerManager } from "@/rtc/PeerManager.ts"
-import { SignalMessage } from "@/message/types.ts"
+import { publishPublicKey } from "@/utils/e2ee.ts"
 
 interface WsProviderProps {
   from: string
   to?: string
-  ws?: WsMessage
 }
 
 interface WsProviderContext extends WsProviderProps {
@@ -16,12 +14,6 @@ interface WsProviderContext extends WsProviderProps {
 }
 
 const Context = createContext<WsProviderContext | null>(null)
-
-// WebSocket 需要带 scheme 的绝对地址，Safari 等浏览器不接受相对路径
-const buildWsUrl = (to?: string) => {
-  const protocol = location.protocol === "https:" ? "wss:" : "ws:"
-  return `${protocol}//${location.host}/api/ws?target=${to || ""}`
-}
 
 export const useWsContext = () => {
   const value = useContext(Context)
@@ -42,37 +34,34 @@ const WsProvider: FunctionComponent<WsProviderProps> = (
   useEffect(() => {
     if (!IS_BROWSER) return
 
-    // 1. WebSocket:在线状态 / 会话列表 / 离线消息兜底(自带自动重连)
-    const ws = createWs(buildWsUrl(to), (w) => {
-      w.send({
-        type: "PING",
-        data: { target: from, timestamp: Date.now() },
-      })
-    })
+    let closed = false
+    const heartbeat = () =>
+      fetch("/api/presence", { method: "POST" }).catch(() => {})
 
-    // 2. 仅在进入单聊(有 to)时建立 P2P 信令通道 + RTCPeerConnection
+    publishPublicKey().catch((err) => {
+      console.error("publish public key failed:", err)
+    })
+    heartbeat()
+    const heartbeatTimer = setInterval(() => {
+      if (document.visibilityState === "visible") heartbeat()
+    }, 30_000)
+    const onVisibility = () => {
+      if (!closed && document.visibilityState === "visible") heartbeat()
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+
+    // 仅在进入单聊(有 to)时建立 RTCPeerConnection;信令由短轮询完成。
     let peer: PeerManager | undefined
-    let es: EventSource | undefined
     if (to) {
       peer = new PeerManager(from, to)
-      // SSE 监听本人信令邮箱;EventSource 自带断线重连
-      es = new EventSource("/api/signal/watch")
-      es.onmessage = (e) => {
-        try {
-          const sig = JSON.parse(e.data) as SignalMessage
-          // 只处理来自当前聊天对象的信令
-          if (sig.from === to) peer!.onSignal(sig)
-        } catch (err) {
-          console.error("bad signal:", err)
-        }
-      }
     }
 
-    setValue({ from, to, ws, peer })
+    setValue({ from, to, peer })
 
     return () => {
-      ws.close()
-      es?.close()
+      closed = true
+      clearInterval(heartbeatTimer)
+      document.removeEventListener("visibilitychange", onVisibility)
       peer?.close()
     }
   }, [from, to])

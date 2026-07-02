@@ -30,6 +30,8 @@ export class PeerManager {
   // 串行化入站信令处理:onSignal 是 async,SSE 会连续推送,必须排队避免乱序
   private opChain: Promise<void> = Promise.resolve()
   private resetTimer?: ReturnType<typeof setTimeout>
+  private signalTimer?: ReturnType<typeof setInterval>
+  private pollingSignals = false
 
   private listeners: { [K in PeerEvent]: Array<PeerHandlers[K]> } = {
     message: [],
@@ -40,6 +42,7 @@ export class PeerManager {
     // 约定:id 较小者为礼让方(polite),冲突时回滚;较大者主动创建 DataChannel 发起连接
     this.polite = me < peer
     this.build()
+    this.startSignalPolling()
     // 通知对端「我(重新)上线了」:若对端尚握着旧连接,会据此丢弃并重新协商
     this.postSignal("bye", {})
   }
@@ -68,6 +71,8 @@ export class PeerManager {
     } catch (_e) { /* ignore */ }
     this.dc = undefined
     this.build()
+    this.startSignalPolling()
+    this.postSignal("bye", {})
   }
 
   // 延迟重建:connectionState 进入失败态时兜底自愈(bye 信令是更快的主路径)
@@ -118,6 +123,7 @@ export class PeerManager {
   close() {
     this.closed = true
     clearTimeout(this.resetTimer)
+    this.stopSignalPolling()
     this.dc?.close()
     this.pc.close()
     this.listeners.message = []
@@ -233,9 +239,13 @@ export class PeerManager {
     this.dc = dc
     dc.onopen = () => {
       this.established = true
+      this.stopSignalPolling()
       this.emit("state", true)
     }
-    dc.onclose = () => this.emit("state", false)
+    dc.onclose = () => {
+      this.emit("state", false)
+      this.startSignalPolling()
+    }
     dc.onmessage = (e) => {
       try {
         this.emit("message", JSON.parse(e.data) as Message)
@@ -257,5 +267,37 @@ export class PeerManager {
         ...body,
       }),
     }).catch((e) => console.error("postSignal failed:", e))
+  }
+
+  private startSignalPolling() {
+    if (this.closed || this.signalTimer) return
+    const tick = () =>
+      this.pollSignals().catch((e) => {
+        console.error("poll signals failed:", e)
+      })
+    tick()
+    this.signalTimer = setInterval(tick, 1_500)
+  }
+
+  private stopSignalPolling() {
+    if (this.signalTimer) clearInterval(this.signalTimer)
+    this.signalTimer = undefined
+  }
+
+  private async pollSignals() {
+    if (this.closed || this.pollingSignals || this.isOpen()) return
+    this.pollingSignals = true
+    try {
+      const res = await fetch(
+        `/api/signal?peer=${encodeURIComponent(this.peer)}`,
+      )
+      if (!res.ok) return
+      const { messages } = await res.json() as { messages: SignalMessage[] }
+      for (const sig of messages) {
+        if (sig.from === this.peer) await this.onSignal(sig)
+      }
+    } finally {
+      this.pollingSignals = false
+    }
   }
 }

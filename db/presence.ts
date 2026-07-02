@@ -7,6 +7,8 @@ import { EventMapKey } from "@/message/types.ts"
 
 // 在线记录存活窗口:靠心跳续期;超时未续即视为离线(覆盖异常断连/实例崩溃)
 const PRESENCE_TTL = 15_000
+export const PRESENCE_LAST_SEEN_TTL = 5 * 60_000
+export const PRESENCE_ONLINE_WINDOW = 90_000
 // 投递邮箱里未被消费的消息存活窗口
 const BOX_TTL = 30_000
 
@@ -14,6 +16,11 @@ export interface PresenceRecord {
   user: SafeUser
   chatWith?: string // 当前正在和谁聊(用于 ON_OFF 路由与已读判断)
   updatedAt: number
+}
+
+export type PresenceSnapshotUser = SafeUser & {
+  online: boolean
+  lastSeenAt: number
 }
 
 // 跨 isolate 投递的 WS 事件信封
@@ -26,11 +33,53 @@ export class PresenceDB {
   private kv: Deno.Kv
   private static instance: PresenceDB | null = null
 
-  private constructor(kv: Deno.Kv) {
+  constructor(kv: Deno.Kv) {
     this.kv = kv
   }
 
   // ── 在线注册表 ──
+
+  async heartbeat(user: SafeUser, at = Date.now()) {
+    await this.kv.set(
+      ["presence", user.id],
+      {
+        user,
+        updatedAt: at,
+      } satisfies PresenceRecord,
+      { expireIn: PRESENCE_LAST_SEEN_TTL },
+    )
+  }
+
+  async lastSeen(userId: string): Promise<number | null> {
+    const rec = await this.get(userId)
+    return rec?.updatedAt ?? null
+  }
+
+  async isRecentlyOnline(
+    userId: string,
+    now = Date.now(),
+    onlineWindow = PRESENCE_ONLINE_WINDOW,
+  ): Promise<boolean> {
+    const lastSeenAt = await this.lastSeen(userId)
+    return lastSeenAt !== null && now - lastSeenAt <= onlineWindow
+  }
+
+  async snapshot(
+    excludeUserId?: string,
+    now = Date.now(),
+    onlineWindow = PRESENCE_ONLINE_WINDOW,
+  ): Promise<PresenceSnapshotUser[]> {
+    const records = await this.list()
+    return records
+      .filter((rec) => rec.user.id !== excludeUserId)
+      .filter((rec) => now - rec.updatedAt <= onlineWindow)
+      .map((rec) => ({
+        ...rec.user,
+        online: true,
+        lastSeenAt: rec.updatedAt,
+      }))
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+  }
 
   // 上线 / 切换聊天对象:写记录并 bump 指针,触发各 isolate 重算本地用户的列表
   async setOnline(rec: PresenceRecord) {

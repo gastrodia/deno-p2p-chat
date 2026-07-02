@@ -25,10 +25,11 @@ export class SignalDB {
   }
 
   // 排空目标用户邮箱:列出所有待处理信令并删除,返回供推送
-  async drain(to: string): Promise<SignalMessage[]> {
+  async drain(to: string, from?: string): Promise<SignalMessage[]> {
     const out: SignalMessage[] = []
     const entries = this.kv.list<SignalMessage>({ prefix: ["signal", to] })
     for await (const entry of entries) {
+      if (from && entry.value.from !== from) continue
       out.push(entry.value)
       await this.kv.delete(entry.key)
     }

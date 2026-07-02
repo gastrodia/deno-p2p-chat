@@ -1,9 +1,11 @@
-import { useWsContext } from "./WsProvider.tsx"
 import { useEffect, useState } from "preact/hooks"
-import { ChatUser, ContactUser, EventMap } from "../message/types.ts"
+import { ChatUser, ContactUser } from "../message/types.ts"
 import { FunctionComponent } from "preact"
 
-type ChatsType = EventMap["SESSIONS"]["data"]
+interface ChatsType {
+  onlines: ChatUser[]
+  contacts: ContactUser[]
+}
 
 const ContactItem: FunctionComponent<{ item: ContactUser }> = ({ item }) => (
   <a
@@ -50,25 +52,28 @@ const OnlineItem: FunctionComponent<{ item: ChatUser }> = ({ item }) => (
 )
 
 const Session = () => {
-  const wsContext = useWsContext()
   const [chats, setChats] = useState<ChatsType>({
     onlines: [],
     contacts: [],
   })
 
-  const handleSessions = (data: EventMap["SESSIONS"]) => {
-    const { onlines, contacts } = data.data
-    setChats({ onlines, contacts })
-  }
-
   useEffect(() => {
-    const { ws } = wsContext
-    if (!ws) return
-    ws.on("SESSIONS", handleSessions)
-    return () => {
-      ws.off("SESSIONS", handleSessions)
+    let closed = false
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return
+      await fetch("/api/presence", { method: "POST" }).catch(() => {})
+      const res = await fetch("/api/presence")
+      if (!res.ok) return
+      const data = await res.json() as ChatsType
+      if (!closed) setChats(data)
     }
-  }, [wsContext])
+    refresh().catch(() => {})
+    const timer = setInterval(() => refresh().catch(() => {}), 30_000)
+    return () => {
+      closed = true
+      clearInterval(timer)
+    }
+  }, [])
 
   return (
     <div className="list bg-base-100 rounded-box shadow-md">
